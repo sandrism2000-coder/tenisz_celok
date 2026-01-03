@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<title>Heti Edzés Célok – Több játékos</title>
+<style>
+body { font-family: Arial, sans-serif; max-width: 700px; margin: auto; padding: 20px; }
+h1, h2 { margin-top: 20px; }
+textarea, select, input { width: 100%; margin-top: 5px; margin-bottom: 15px; padding: 5px; }
+button { padding: 10px 20px; margin-right: 10px; }
+</style>
+</head>
+<body>
+
+<h1>Heti Edzés Célok</h1>
+
+<label>Játékos neve:</label>
+<input type="text" id="player" placeholder="Írd be a nevet">
+
+<label>Hét:</label>
+<input type="week" id="week">
+
+<h2>Technikai célok</h2>
+<textarea id="tech"></textarea>
+
+<h2>Taktikai célok</h2>
+<textarea id="takt"></textarea>
+
+<h2>Mentális célok</h2>
+<textarea id="ment"></textarea>
+
+<button id="saveBtn">Mentés</button>
+<button id="loadBtn">Betöltés</button>
+<button id="exportBtn">Export CSV</button>
+
+<script>
+const saveBtn = document.getElementById('saveBtn');
+const loadBtn = document.getElementById('loadBtn');
+const exportBtn = document.getElementById('exportBtn');
+
+function getKey(player, week) {
+    return `week_${week}_player_${player}`;
+}
+
+saveBtn.addEventListener('click', () => {
+    const player = document.getElementById('player').value.trim();
+    const week = document.getElementById('week').value;
+    if (!player || !week) { alert('Add meg a nevet és a hetet!'); return; }
+    const data = {
+        tech: document.getElementById('tech').value,
+        takt: document.getElementById('takt').value,
+        ment: document.getElementById('ment').value
+    };
+    localStorage.setItem(getKey(player, week), JSON.stringify(data));
+    alert('Mentve!');
+});
+
+loadBtn.addEventListener('click', () => {
+    const player = document.getElementById('player').value.trim();
+    const week = document.getElementById('week').value;
+    if (!player || !week) { alert('Add meg a nevet és a hetet!'); return; }
+    const data = JSON.parse(localStorage.getItem(getKey(player, week)));
+    if (data) {
+        document.getElementById('tech').value = data.tech;
+        document.getElementById('takt').value = data.takt;
+        document.getElementById('ment').value = data.ment;
+        alert('Betöltve!');
+    } else {
+        alert('Nincs adat ehhez a játékoshoz és héthez.');
+        document.getElementById('tech').value = '';
+        document.getElementById('takt').value = '';
+        document.getElementById('ment').value = '';
+    }
+});
+
+exportBtn.addEventListener('click', () => {
+    let csv = 'Player,Week,Technikai,Taktikai,Mentális\n';
+    for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key.startsWith('week_')) {
+            const data = JSON.parse(localStorage.getItem(key));
+            const parts = key.split('_');
+            const week = parts[1];
+            const player = parts.slice(3).join('_');
+            csv += `"${player}","${week}","${data.tech.replace(/"/g,'""')}","${data.takt.replace(/"/g,'""')}","${data.ment.replace(/"/g,'""')}"\n`;
+        }
+    }
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'edzes_celok.csv';
+    a.click();
+});
+</script>
+
+</body>
+</html>
